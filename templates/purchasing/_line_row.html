@@ -1,0 +1,32 @@
+{% load mt %}<tr>
+  <td class="cell-main" data-label="Product">
+    {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+    <label class="visually-hidden" for="{{ f.product.id_for_label }}">Product</label>
+    {{ f.product }}
+    {% if f.product.errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.product.errors|join:" " }}</span>{% endif %}
+    {% if f.non_field_errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.non_field_errors|join:" " }}</span>{% endif %}
+  </td>
+  <td data-label="Batch number">
+    <label class="visually-hidden" for="{{ f.batch_number.id_for_label }}">Batch number</label>{{ f.batch_number }}
+    {% if f.batch_number.errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.batch_number.errors|join:" " }}</span>{% endif %}
+  </td>
+  <td data-label="Manufactured">
+    <label class="visually-hidden" for="{{ f.manufactured_on.id_for_label }}">Manufacturing date (optional)</label>{{ f.manufactured_on }}
+    {% if f.manufactured_on.errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.manufactured_on.errors|join:" " }}</span>{% endif %}
+  </td>
+  <td data-label="Expiry date">
+    <label class="visually-hidden" for="{{ f.expires_on.id_for_label }}">Expiry date</label>{{ f.expires_on }}
+    {% if f.expires_on.errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.expires_on.errors|join:" " }}</span>{% endif %}
+  </td>
+  <td data-label="Quantity" class="num">
+    <label class="visually-hidden" for="{{ f.quantity.id_for_label }}">Quantity</label>{{ f.quantity }}
+    {% if f.quantity.errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.quantity.errors|join:" " }}</span>{% endif %}
+  </td>
+  <td data-label="Cost per unit" class="num">
+    <label class="visually-hidden" for="{{ f.unit_cost.id_for_label }}">Cost per unit</label>{{ f.unit_cost }}
+    {% if f.unit_cost.errors %}<span class="field-error">{% icon "alert" "s" %}{{ f.unit_cost.errors|join:" " }}</span>{% endif %}
+  </td>
+  <td data-label="Remove" class="table-actions">
+    <label class="check" for="{{ f.DELETE.id_for_label }}">{{ f.DELETE }}<span>Remove</span></label>
+  </td>
+</tr>

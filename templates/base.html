@@ -1,0 +1,80 @@
+{% extends "base_public.html" %}
+{% load mt static %}
+{% block body %}
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell" data-shell>
+  <header class="topbar">
+    <button class="icon-btn" type="button" aria-controls="sidebar" aria-expanded="false" data-nav-toggle>
+      {% icon "menu" %}<span class="visually-hidden">Open menu</span>
+    </button>
+    <a class="brand" href="{% url 'core:dashboard' %}">
+      <img class="brand-mark" src="{% static 'img/favicon.svg' %}" width="28" height="28" alt="">
+      <span class="brand-name">MediTrack</span>
+    </a>
+    <span class="topbar-place">{{ business.name }}</span>
+  </header>
+  <div class="scrim" data-nav-close></div>
+  <aside class="sidebar" id="sidebar" aria-label="Main">
+    <a class="brand" href="{% url 'core:dashboard' %}">
+      <img class="brand-mark" src="{% static 'img/favicon.svg' %}" width="28" height="28" alt="">
+      <span class="brand-name">MediTrack</span>
+    </a>
+    <div class="workspace">
+      <strong>{{ business.name }}</strong>
+      {{ business.get_business_type_display }}{% if branch %}, {{ branch.name }}{% endif %}
+    </div>
+    {% with section=request.resolver_match.view_name %}
+    <nav class="nav">
+      <div class="nav-group">
+        {% navlink "core:dashboard" "Dashboard" "dashboard" %}
+        {% navlink "sales:pos" "Point of sale" "pos" %}
+        {% navlink "sales:list" "Sales and returns" "receipt" "sales:sale" %}
+      </div>
+      <div class="nav-group">
+        {% navlink "inventory:products" "Products" "box" "inventory:product" %}
+        {% navlink "inventory:batches" "Batches and expiry" "layers" "inventory:batch" %}
+        {% if perms_mt.inventory_manage %}{% navlink "inventory:movements" "Stock movements" "arrows" "inventory:movement" %}{% endif %}
+        {% if perms_mt.purchasing_manage %}
+        {% navlink "purchasing:purchases" "Purchases" "truck" "purchasing:purchase" %}
+        {% navlink "purchasing:suppliers" "Suppliers" "building" "purchasing:supplier" %}
+        {% endif %}
+      </div>
+      <div class="nav-group">
+        {% if perms_mt.reports_view %}{% navlink "reports:index" "Reports" "chart" "reports:" %}{% endif %}
+        {% if perms_mt.audit_view %}{% navlink "audit:list" "Audit log" "shield" "audit:" %}{% endif %}
+        {% if perms_mt.staff_manage %}{% navlink "accounts:staff" "Staff" "users" "accounts:staff" %}{% endif %}
+        {% if perms_mt.business_settings %}{% navlink "accounts:settings" "Business settings" "settings" "accounts:settings" %}{% endif %}
+      </div>
+    </nav>
+    {% endwith %}
+    <div class="sidebar-foot">
+      <div class="user-card">
+        <strong>{{ user.full_name }}</strong>
+        {{ user.get_role_display }}{% if user.is_registered_pharmacist and user.role != "pharmacist" %}, registered pharmacist{% endif %}
+      </div>
+      <nav class="nav" aria-label="Your account"><a href="{% url 'accounts:password_change' %}"{% if request.resolver_match.view_name == "accounts:password_change" %} aria-current="page"{% endif %}>{% icon "key" %}<span>Change password</span></a></nav>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit">{% icon "logout" %}Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main" id="main" tabindex="-1">
+    {% if messages %}
+    <div class="messages" role="status">
+      {% for message in messages %}
+      <div class="msg msg--{{ message.tags }}">
+        {% if message.tags == "success" %}{% icon "check" %}{% elif message.tags == "error" %}{% icon "alert" %}{% else %}{% icon "info" %}{% endif %}
+        <div class="msg-body">{{ message }}</div>
+        <button class="icon-btn" type="button" data-dismiss>{% icon "close" %}<span class="visually-hidden">Dismiss message</span></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+    <footer class="app-foot">
+      MediTrack for {{ business.name }}. Regulatory controls are configurable and must be validated by a qualified pharmacist before commercial use.
+    </footer>
+  </main>
+</div>
+{% endblock %}

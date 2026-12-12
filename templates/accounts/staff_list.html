@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Staff</h1>
+    <p>Everyone who can sign in to {{ business.name }}, and what their role lets them do.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--primary" href="{% url 'accounts:staff_create' %}">{% icon "plus" %}Add staff member</a>
+  </div>
+</div>
+<div class="panel panel--flush">
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Pharmacist registration</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for m in staff %}
+        <tr>
+          <td class="cell-main"><span class="cell-title">{{ m.full_name }}</span>{% if m == user %} <span class="muted">(you)</span>{% endif %}</td>
+          <td data-label="Email">{{ m.email }}</td>
+          <td data-label="Role">{{ m.get_role_display }}</td>
+          <td data-label="Pharmacist registration">{% if m.is_registered_pharmacist %}<span class="code">{{ m.pharmacist_reg_no|default:"Not recorded" }}</span>{% else %}<span class="muted">Not a pharmacist</span>{% endif %}</td>
+          <td data-label="Status">{% if m.is_active %}<span class="status status--ok">{% icon "check" "s" %}Active</span>{% else %}<span class="status status--muted">Inactive</span>{% endif %}</td>
+          <td class="table-actions">
+            <a class="btn btn--quiet" href="{% url 'accounts:staff_edit' m.pk %}">Edit<span class="visually-hidden"> {{ m.full_name }}</span></a>
+            <a class="btn btn--quiet" href="{% url 'accounts:staff_password' m.pk %}">Reset password<span class="visually-hidden"> for {{ m.full_name }}</span></a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load mt static %}
+{% block title %}Point of sale{% endblock %}
+{% block content %}
+<div class="pos" data-pos
+     data-search-url="{% url 'inventory:search_api' %}"
+     data-complete-url="{% url 'sales:pos_complete' %}"
+     data-currency="{{ business.currency_symbol }}"
+     data-max-discount="{{ max_discount }}"
+     data-can-supervise="{{ can_supervise|yesno:'1,0' }}">
+  {% csrf_token %}
+  <section class="pos-search" aria-labelledby="pos-h">
+    <div class="page-head" style="margin-bottom: var(--space-4)">
+      <div>
+        <h1 id="pos-h">Point of sale</h1>
+        <p>Stock is issued from the earliest-expiring batch first. Expired batches are never offered.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="pos-search">Find a product</label>
+      <span class="help" id="pos-search-help">Type a brand or generic name, or scan a barcode. Press Enter to add the top match.</span>
+      <div class="search-box">
+        <input type="search" id="pos-search" autocomplete="off" aria-describedby="pos-search-help" aria-controls="pos-results" autofocus>
+      </div>
+    </div>
+    <p class="visually-hidden" role="status" aria-live="polite" data-search-status></p>
+    <ul class="results" id="pos-results" data-results></ul>
+  </section>
+
+  <aside class="cart" aria-labelledby="cart-h" id="cart" data-cart>
+    <div data-cart-main>
+      <div class="panel-head" style="margin-bottom: var(--space-3)">
+        <h2 id="cart-h">Current sale</h2>
+        <button class="btn btn--quiet" type="button" data-clear hidden>Clear sale</button>
+      </div>
+      <p class="muted" data-cart-empty>No items yet. Search on the left or scan a barcode.</p>
+      <ul class="cart-lines" data-lines aria-label="Items in this sale"></ul>
+
+      <dl class="totals" data-totals hidden>
+        <dt>Subtotal</dt><dd data-subtotal>0.00</dd>
+        <dt><label for="pos-discount">Discount</label>{% if max_discount < 100 %}<span class="cell-sub">Up to {{ max_discount|floatformat:"-2" }}% for your role</span>{% endif %}</dt>
+        <dd>
+          {% if max_discount > 0 %}
+          <input class="input-narrow" type="number" id="pos-discount" min="0" step="0.01" inputmode="decimal" value="0">
+          {% else %}
+          <span class="muted">Not permitted</span><input type="hidden" id="pos-discount" value="0">
+          {% endif %}
+        </dd>
+        <dt class="grand">Total</dt><dd class="grand" data-total>0.00</dd>
+      </dl>
+
+      <div class="cart-section rx-box" data-rx hidden>
+        <h3>{% icon "rx" %}<span data-rx-title>Prescription required</span></h3>
+        <p data-rx-intro>This sale includes a prescription-only medicine. Record the prescription before completing the sale.</p>
+        <div class="form-grid" data-rx-fields>
+          <div class="field span-2"><label for="rx-patient">Patient name</label><input type="text" id="rx-patient" autocomplete="off" data-rx-input="patient_name"></div>
+          <div class="field"><label for="rx-prescriber">Prescriber name</label><input type="text" id="rx-prescriber" autocomplete="off" data-rx-input="prescriber_name"></div>
+          <div class="field"><label for="rx-reg">Prescriber registration number</label><input type="text" id="rx-reg" autocomplete="off" data-rx-input="prescriber_reg_no"></div>
+          <div class="field"><label for="rx-facility">Hospital or clinic <span class="optional">(optional)</span></label><input type="text" id="rx-facility" autocomplete="off" data-rx-input="facility"></div>
+          <div class="field"><label for="rx-date">Date on prescription</label><input type="date" id="rx-date" data-rx-input="issued_on" max="{% now 'Y-m-d' %}"></div>
+          <div class="field span-2"><label for="rx-notes">Dispensing notes <span class="optional">(optional)</span></label><input type="text" id="rx-notes" autocomplete="off" data-rx-input="notes"></div>
+        </div>
+        {% if not can_supervise %}
+        <div data-supervisor style="margin-top: var(--space-4)">
+          <p><strong>Pharmacist approval.</strong> You are not a registered pharmacist, so a pharmacist on duty must approve this sale with their own sign-in details.</p>
+          <div class="form-grid" style="margin-top: var(--space-3)">
+            <div class="field"><label for="sup-email">Pharmacist's email</label><input type="email" id="sup-email" autocomplete="off"></div>
+            <div class="field"><label for="sup-password">Pharmacist's password</label><input type="password" id="sup-password" autocomplete="off"></div>
+          </div>
+        </div>
+        {% else %}
+        <p class="small" style="margin-top: var(--space-3)">You are recorded as the supervising pharmacist for this sale.</p>
+        {% endif %}
+      </div>
+
+      <details class="cart-section" data-customer hidden>
+        <summary class="btn btn--quiet" style="padding-left: 0">Add customer details (optional)</summary>
+        <div class="form-grid" style="margin-top: var(--space-3)">
+          <div class="field"><label for="cust-name">Customer name</label><input type="text" id="cust-name" autocomplete="off"></div>
+          <div class="field"><label for="cust-phone">Customer phone</label><input type="tel" id="cust-phone" inputmode="tel" autocomplete="off"></div>
+        </div>
+      </details>
+
+      <div class="cart-section" data-payment hidden>
+        <h3>Payment</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pay-method">Method</label>
+            <select id="pay-method">{% for v, l in payment_methods %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+          </div>
+          <div class="field">
+            <label for="pay-amount">Amount received</label>
+            <input type="number" id="pay-amount" min="0" step="0.01" inputmode="decimal">
+          </div>
+          <div class="field span-2" data-pay-ref hidden>
+            <label for="pay-ref">Transaction reference <span class="optional">(optional)</span></label>
+            <input type="text" id="pay-ref" autocomplete="off">
+          </div>
+        </div>
+        <dl class="totals"><dt>Change to give</dt><dd data-change>0.00</dd></dl>
+      </div>
+
+      <div class="pos-errors" data-errors role="alert"></div>
+
+      <button class="btn btn--primary btn--large btn--block" type="button" data-complete hidden style="margin-top: var(--space-5)">
+        <span data-label>Complete sale</span>
+      </button>
+    </div>
+
+    <div data-done hidden tabindex="-1">
+      <div class="msg msg--success" style="animation: none">{% icon "check" %}<div class="msg-body"><strong data-done-title>Sale completed</strong><p data-done-text></p></div></div>
+      <div class="form-actions" style="margin-top: var(--space-4)">
+        <a class="btn" data-receipt href="#" target="_blank" rel="noopener">{% icon "printer" %}Print receipt</a>
+        <button class="btn btn--primary" type="button" data-next>Start next sale</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="pos-bar" data-pos-bar hidden>
+    <span><span class="muted small" data-bar-count>0 items</span><br><strong data-bar-total>0.00</strong></span>
+    <a class="btn btn--primary" href="#cart">Review and pay</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/pos.js' %}" defer></script>{% endblock %}

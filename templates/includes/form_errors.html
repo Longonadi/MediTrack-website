@@ -1,0 +1,11 @@
+{% load mt %}{% if form.non_field_errors %}
+<div class="msg msg--error errorlist-top" role="alert">
+  {% icon "alert" %}
+  <div class="msg-body">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+</div>
+{% elif form.errors %}
+<div class="msg msg--error errorlist-top" role="alert">
+  {% icon "alert" %}
+  <div class="msg-body">Some details need correcting. Each problem is shown next to its field.</div>
+</div>
+{% endif %}

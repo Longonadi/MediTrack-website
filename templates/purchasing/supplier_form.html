@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}{% if supplier %}Edit {{ supplier.name }}{% else %}Add supplier{% endif %}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% if supplier %}{% url 'purchasing:supplier_detail' supplier.pk %}{% else %}{% url 'purchasing:suppliers' %}{% endif %}">{% icon "back" "s" %}Back to {% if supplier %}{{ supplier.name }}{% else %}suppliers{% endif %}</a>
+<div class="page-head"><div><h1>{% if supplier %}Edit {{ supplier.name }}{% else %}Add a supplier{% endif %}</h1></div></div>
+<div class="panel">
+  {% include "includes/form_errors.html" %}
+  <form method="post" class="form">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% field form.name extra_class="span-2" %}
+      {% field form.contact_person %}
+      {% field form.phone %}
+      {% field form.email %}
+      {% field form.registration_number %}
+      {% field form.address extra_class="span-2" %}
+      {% field form.notes extra_class="span-2" %}
+      {% field form.is_active extra_class="span-2" %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-loading="Saving…">{% if supplier %}Save changes{% else %}Add supplier{% endif %}</button>
+      <a class="btn btn--quiet" href="{% url 'purchasing:suppliers' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

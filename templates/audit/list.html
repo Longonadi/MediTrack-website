@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p>Sign-ins, staff and settings changes, stock changes, sales, refused sales, returns and exports. Entries cannot be edited or deleted from MediTrack.</p>
+  </div>
+</div>
+<form class="filters" method="get" role="search">
+  <div class="field field--wide"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Sale number, product, staff name" autocomplete="off"></div>
+  <div class="field"><label for="action">Activity</label>
+    <select id="action" name="action"><option value="">All activity</option>{% for v, l in actions %}<option value="{{ v }}" {% if action == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </div>
+  <div class="field"><label for="user">Staff member</label>
+    <select id="user" name="user"><option value="">Anyone</option>{% for u in users %}<option value="{{ u.pk }}" {% if who == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select>
+  </div>
+  <button class="btn" type="submit">{% icon "search" %}Filter</button>
+</form>
+<div class="panel panel--flush">
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">When</th><th scope="col">Activity</th><th scope="col">Details</th><th scope="col">By</th><th scope="col">IP address</th></tr></thead>
+      <tbody>
+      {% for e in page_obj %}
+        <tr>
+          <td class="cell-main nowrap">{{ e.created_at|date:"d M Y, H:i:s" }}</td>
+          <td data-label="Activity">{% if e.action == "login_failed" or e.action == "sale_refused" %}<span class="status status--danger">{% icon "alert" "s" %}{{ e.get_action_display }}</span>{% else %}{{ e.get_action_display }}{% endif %}</td>
+          <td data-label="Details">{{ e.summary }}</td>
+          <td data-label="By">{{ e.user.full_name|default:"Not signed in" }}</td>
+          <td data-label="IP address"><span class="code">{{ e.ip_address|default:"" }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pager.html" %}
+  {% else %}
+  <div class="empty"><h2>No entries match</h2><p>Try clearing the filters.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

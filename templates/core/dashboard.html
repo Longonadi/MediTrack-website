@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ today|date:"l j F" }}</h1>
+    <p>{{ business.name }}, {{ branch.name }}.{% if not view_all %} Sales figures show your own sales.{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "pos" %}New sale</a>
+  </div>
+</div>
+
+{% if not has_products and perms_mt.inventory_manage %}
+<div class="panel empty" style="margin-bottom: var(--space-5)">
+  <h2>Set up your stock</h2>
+  <p>Add your products, then receive stock into batches with expiry dates. Sales, alerts and reports start working from there.</p>
+  <a class="btn btn--primary" href="{% url 'inventory:product_create' %}">{% icon "plus" %}Add your first product</a>
+</div>
+{% endif %}
+
+<div class="dash">
+  <section class="dash-anchor" aria-labelledby="today-h">
+    <h2 id="today-h">{% if view_all %}Sales today{% else %}Your sales today{% endif %}</h2>
+    <span class="figure">{% money today_totals.net %}</span>
+    <span class="compare">{{ today_totals.count }} sale{{ today_totals.count|pluralize }}{% if today_totals.refunds %}, after {% money today_totals.refunds %} refunded{% endif %}. Yesterday: {% money yesterday_totals.net %}.</span>
+    {% if perms_mt.reports_view %}
+    <div class="split">
+      <div><span class="muted small">Revenue this month</span><strong>{% money month_totals.net %}</strong></div>
+      <div><span class="muted small">Gross profit this month</span><strong>{% money month_totals.profit %}</strong></div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="dash-stock" aria-labelledby="stock-h">
+    <h2 id="stock-h">Stock in {{ branch.name }}</h2>
+    <div class="stock-figures">
+      <a href="{% url 'inventory:products' %}"><strong>{{ product_count }}</strong><span>Active products</span></a>
+      <a href="{% url 'inventory:batches' %}"><strong>{{ stock_units }}</strong><span>Sellable units on hand</span></a>
+      {% if perms_mt.reports_view %}<a href="{% url 'reports:show' 'valuation' %}"><strong>{% money stock_value %}</strong><span>Sellable stock at cost</span></a>{% else %}<div><strong>{{ out_count }}</strong><span>Products out of stock</span></div>{% endif %}
+    </div>
+    <div class="alert-figures">
+      <a href="{% url 'inventory:batches' %}?state=expired">
+        <span class="status {% if expired_count %}status--expired{% else %}status--muted{% endif %}">{% icon "x-circle" "s" %}Expired, still on hand</span>
+        <strong>{{ expired_count }} batch{{ expired_count|pluralize:"es" }}</strong>
+        <span class="muted small">{{ expired_units }} units{% if perms_mt.reports_view %}, {% money expired_value %} at cost{% endif %}</span>
+      </a>
+      <a href="{% url 'inventory:batches' %}?state=expiring">
+        <span class="status {% if expiring_count %}status--expiring{% else %}status--muted{% endif %}">{% icon "clock" "s" %}Expiring in {{ business.expiry_alert_days }} days</span>
+        <strong>{{ expiring_count }} batch{{ expiring_count|pluralize:"es" }}</strong>
+        <span class="muted small">Sold first under FEFO</span>
+      </a>
+      <a href="{% url 'inventory:products' %}?stock=low">
+        <span class="status {% if low_count %}status--low{% else %}status--muted{% endif %}">{% icon "alert" "s" %}Low stock</span>
+        <strong>{{ low_count }} product{{ low_count|pluralize }}</strong>
+        <span class="muted small">{{ out_count }} out of stock</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="dash-wide panel panel--flush" aria-labelledby="recent-h">
+    <div class="panel-head"><h2 id="recent-h">Recent sales</h2><a href="{% url 'sales:list' %}">All sales</a></div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table class="table table--stack">
+        <thead><tr><th scope="col">Sale</th><th scope="col">Time</th><th scope="col">Sold by</th><th scope="col">Paid by</th><th scope="col" class="num">Total</th></tr></thead>
+        <tbody>
+        {% for s in recent %}
+          <tr>
+            <td class="cell-main"><a href="{% url 'sales:sale_detail' s.pk %}">{{ s.number }}</a>{% if s.status != "completed" %}<span class="cell-sub">{{ s.get_status_display }}</span>{% endif %}</td>
+            <td data-label="Time">{% if s.created_at|date:"Y-m-d" == today|date:"Y-m-d" %}{{ s.created_at|date:"H:i" }}{% else %}{{ s.created_at|date:"d M, H:i" }}{% endif %}</td>
+            <td data-label="Sold by">{{ s.cashier.full_name }}</td>
+            <td data-label="Paid by">{% for p in s.payments.all %}{{ p.get_method_display }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td data-label="Total" class="num">{% money s.total %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><p>No sales yet. Completed sales appear here.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="dash-side panel" aria-labelledby="alerts-h">
+    <h2 id="alerts-h" class="section-title">Needs attention</h2>
+    {% if alerts %}
+    <ul class="alert-list">
+      {% for level, ic, text, url, pk in alerts %}
+      <li><span class="status--{% if level == 'danger' %}danger{% else %}info{% endif %}">{% icon ic %}</span>
+        <span>{% if url == "inventory:batch_adjust" and not perms_mt.inventory_adjust %}{{ text }}{% elif url == "inventory:batch_adjust" %}<a href="{% url url pk %}">{{ text }}</a>{% else %}<a href="{% url url pk %}">{{ text }}</a>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Nothing needs attention. No expired, expiring or low stock.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

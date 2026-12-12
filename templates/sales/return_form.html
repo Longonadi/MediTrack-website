@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Return on sale {{ sale.number }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'sales:sale_detail' sale.pk %}">{% icon "back" "s" %}Back to sale {{ sale.number }}</a>
+<div class="page-head">
+  <div>
+    <h1>Record a return on sale {{ sale.number }}</h1>
+    <p>Refunds are calculated from the price actually paid, after discount. Only restock medicines that are sealed, in date and stored correctly; everything else is recorded as not restocked.</p>
+  </div>
+</div>
+{% if errors %}
+<div class="msg msg--error errorlist-top" role="alert">{% icon "alert" %}<div class="msg-body">{% if errors|length == 1 %}{{ errors.0 }}{% else %}<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div></div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <div class="panel panel--flush">
+    <div class="table-wrap">
+      <table class="table table--stack">
+        <thead><tr><th scope="col">Item</th><th scope="col" class="num">Can return</th><th scope="col" class="num">Paid per unit</th><th scope="col">Quantity to return</th><th scope="col">Back on shelf</th></tr></thead>
+        <tbody>
+        {% for l in lines %}
+          <tr>
+            <td class="cell-main"><span class="cell-title">{{ l.product_name }}</span><span class="cell-sub">Sold {{ l.quantity }}{% if l.returned_quantity %}, {{ l.returned_quantity }} already returned{% endif %}</span></td>
+            <td data-label="Can return" class="num">{{ l.returnable_quantity }}</td>
+            <td data-label="Paid per unit" class="num">{% money l.net_unit_price %}</td>
+            <td data-label="Quantity to return">
+              {% if l.returnable_quantity %}
+              <label class="visually-hidden" for="qty_{{ l.id }}">Quantity of {{ l.product_name }} to return</label>
+              <input type="number" id="qty_{{ l.id }}" name="qty_{{ l.id }}" min="0" max="{{ l.returnable_quantity }}" value="{{ l.posted_qty }}" inputmode="numeric" class="input-narrow">
+              {% else %}<span class="muted">Fully returned</span>{% endif %}
+            </td>
+            <td data-label="Back on shelf">
+              {% if l.returnable_quantity %}
+              <label class="check" for="restock_{{ l.id }}"><input type="checkbox" id="restock_{{ l.id }}" name="restock_{{ l.id }}" {% if l.posted_restock %}checked{% endif %}><span>Restock</span></label>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="form-grid">
+      <div class="field span-2">
+        <label for="reason">Reason for return</label>
+        <span class="help" id="reason-help">Recorded in the audit log, for example: wrong strength dispensed, customer changed prescription.</span>
+        <input type="text" id="reason" name="reason" required maxlength="300" aria-describedby="reason-help" value="{{ post.reason|default:'' }}">
+      </div>
+      <div class="field">
+        <label for="refund_method">Refund paid by</label>
+        <select id="refund_method" name="refund_method">{% for v, l in methods %}<option value="{{ v }}" {% if post.refund_method == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-loading="Recording return…">Record return and refund</button>
+      <a class="btn btn--quiet" href="{% url 'sales:sale_detail' sale.pk %}">Cancel</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Purchase {{ purchase.number }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'purchasing:purchases' %}">{% icon "back" "s" %}Back to purchases</a>
+<div class="page-head">
+  <div>
+    <h1>Purchase {{ purchase.number }}</h1>
+    <p>From <a href="{% url 'purchasing:supplier_detail' purchase.supplier_id %}">{{ purchase.supplier.name }}</a>{% if purchase.invoice_ref %}, invoice {{ purchase.invoice_ref }}{% endif %}, dated {{ purchase.ordered_on|date:"d M Y" }}.
+    {% if purchase.status == "received" %}Received into {{ purchase.branch.name }} on {{ purchase.received_on|date:"d M Y" }} by {{ purchase.received_by.full_name }}.{% elif purchase.status == "draft" %}Draft: this stock is not yet available for sale.{% else %}Cancelled. No stock was changed.{% endif %}</p>
+  </div>
+  {% if purchase.status == "draft" %}
+  <div class="page-actions">
+    <form method="post" action="{% url 'purchasing:purchase_cancel' purchase.pk %}">{% csrf_token %}<button class="btn btn--quiet" type="submit" data-confirm="Cancel purchase {{ purchase.number }}? It stays on record as cancelled.">Cancel purchase</button></form>
+    <a class="btn" href="{% url 'purchasing:purchase_edit' purchase.pk %}">{% icon "edit" %}Edit</a>
+    <form method="post" action="{% url 'purchasing:purchase_receive' purchase.pk %}">{% csrf_token %}<button class="btn btn--primary" type="submit" data-loading="Receiving…">Receive into stock</button></form>
+  </div>
+  {% endif %}
+</div>
+<div class="panel panel--flush">
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">Product</th><th scope="col">Batch</th><th scope="col">Manufactured</th><th scope="col">Expiry</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Cost per unit</th><th scope="col" class="num">Line total</th></tr></thead>
+      <tbody>
+      {% for l in lines %}
+        <tr>
+          <td class="cell-main"><a href="{% url 'inventory:product_detail' l.product_id %}">{{ l.product.display_name }}</a></td>
+          <td data-label="Batch"><span class="label-print">{{ l.batch_number }}</span></td>
+          <td data-label="Manufactured">{% if l.manufactured_on %}<span class="label-print">{{ l.manufactured_on|date:"d M Y" }}</span>{% else %}<span class="muted">Not recorded</span>{% endif %}</td>
+          <td data-label="Expiry"><span class="label-print">{{ l.expires_on|date:"d M Y" }}</span></td>
+          <td data-label="Quantity" class="num">{{ l.quantity }} {{ l.product.unit }}</td>
+          <td data-label="Cost per unit" class="num">{% money l.unit_cost %}</td>
+          <td data-label="Line total" class="num">{% money l.line_total %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="6" data-label="Total">Total</td><td class="num" data-label="Total">{% money purchase.total_cost %}</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% if purchase.notes %}<div class="panel"><h2 style="margin-bottom: var(--space-2)">Notes</h2><p>{{ purchase.notes|linebreaksbr }}</p></div>{% endif %}
+{% endblock %}

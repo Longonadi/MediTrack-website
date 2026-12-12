@@ -1,0 +1,10 @@
+{% load mt %}{% if is_check %}<div class="field {{ extra_class }}{% if f.errors %} field--invalid{% endif %}">
+  <label class="check" for="{{ f.id_for_label }}">{{ widget_html }}<span>{{ f.label }}</span></label>
+  {% if help %}<span class="help" id="{{ f.auto_id }}-help">{{ help }}</span>{% endif %}
+  {% if f.errors %}<span class="field-error" id="{{ f.auto_id }}-error">{% icon "alert" "s" %}{{ f.errors|join:" " }}</span>{% endif %}
+</div>{% else %}<div class="field {{ extra_class }}{% if f.errors %} field--invalid{% endif %}">
+  <label for="{{ f.id_for_label }}">{{ f.label }}{% if optional %} <span class="optional">(optional)</span>{% endif %}</label>
+  {% if help %}<span class="help" id="{{ f.auto_id }}-help">{{ help }}</span>{% endif %}
+  {{ widget_html }}
+  {% if f.errors %}<span class="field-error" id="{{ f.auto_id }}-error">{% icon "alert" "s" %}{{ f.errors|join:" " }}</span>{% endif %}
+</div>{% endif %}

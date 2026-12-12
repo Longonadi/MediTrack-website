@@ -1,0 +1,77 @@
+{% extends "base_public.html" %}
+{% load mt %}
+{% block title %}Register your business{% endblock %}
+{% block body %}
+<div class="auth">
+  {% include "accounts/_auth_side.html" %}
+  <main class="auth-main" id="main">
+    <div class="auth-panel">
+      <h2>Register your business</h2>
+      <p>You will be the owner of this workspace and can add staff once it is set up.</p>
+      {% include "includes/form_errors.html" %}
+      <form method="post" novalidate-blur>
+        {% csrf_token %}
+        <fieldset class="form-section fieldset">
+          <legend><h2>What kind of business is it?</h2></legend>
+          <p class="help help--block">This decides which medicines you can stock and sell. Prescription-only and pharmacy medicines are not available to PPMVs.</p>
+          <div class="choice-cards">
+            {% for radio in form.business_type %}
+            <label class="choice" for="{{ radio.id_for_label }}">
+              {{ radio.tag }}
+              <strong>{% if radio.data.value == "pharmacy" %}Licensed pharmacy{% else %}Patent medicine vendor{% endif %}</strong>
+              <span>{% if radio.data.value == "pharmacy" %}Has a superintendent pharmacist. Can dispense prescription-only medicines with a recorded prescription.{% else %}PPMV licence. Sells over-the-counter products only.{% endif %}</span>
+            </label>
+            {% endfor %}
+          </div>
+          {% if form.business_type.errors %}<span class="field-error" id="id_business_type-error">{% icon "alert" "s" %}{{ form.business_type.errors|join:" " }}</span>{% endif %}
+        </fieldset>
+
+        <div class="form-section">
+          <h2>Business details</h2>
+          <div class="form-grid form-grid--spaced">
+            {% field form.business_name extra_class="span-2" %}
+            {% field form.licence_number extra_class="span-2" %}
+            <div class="span-2 form-grid" data-pharmacy-only>
+              {% field form.superintendent_name %}
+              {% field form.superintendent_reg_no %}
+            </div>
+            {% field form.phone %}
+            {% field form.address extra_class="span-2" %}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2>Your owner account</h2>
+          <div class="form-grid form-grid--spaced">
+            {% field form.full_name extra_class="span-2" %}
+            {% field form.email extra_class="span-2" %}
+            {% field form.password1 %}
+            {% field form.password2 %}
+            {% field form.is_registered_pharmacist extra_class="span-2" %}
+            {% field form.pharmacist_reg_no extra_class="span-2" %}
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn--primary btn--large" type="submit" data-loading="Creating workspace…">Create workspace</button>
+          <a href="{% url 'accounts:login' %}">I already have an account</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const block = document.querySelector("[data-pharmacy-only]");
+  const radios = document.querySelectorAll('input[name="business_type"]');
+  const sync = () => {
+    const checked = document.querySelector('input[name="business_type"]:checked');
+    block.hidden = checked && checked.value === "ppmv";
+  };
+  radios.forEach((r) => r.addEventListener("change", sync));
+  sync();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}{{ supplier.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'purchasing:suppliers' %}">{% icon "back" "s" %}Back to suppliers</a>
+<div class="page-head">
+  <div>
+    <h1>{{ supplier.name }}</h1>
+    <p>{{ received_count }} purchase{{ received_count|pluralize }} received, worth {% money received_total %} in total.{% if not supplier.is_active %} This supplier is inactive.{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'purchasing:supplier_edit' supplier.pk %}">{% icon "edit" %}Edit supplier</a>
+    {% if supplier.is_active %}<a class="btn btn--primary" href="{% url 'purchasing:purchase_create' %}?supplier={{ supplier.pk }}">{% icon "plus" %}Record purchase</a>{% endif %}
+  </div>
+</div>
+<div class="grid-main-side">
+  <section class="panel panel--flush" aria-labelledby="ph">
+    <div class="panel-head"><h2 id="ph">Purchase history</h2></div>
+    {% if purchases %}
+    <div class="table-wrap">
+      <table class="table table--stack">
+        <thead><tr><th scope="col">Purchase</th><th scope="col">Invoice date</th><th scope="col">Status</th><th scope="col" class="num">Value</th></tr></thead>
+        <tbody>
+        {% for p in purchases %}
+          <tr>
+            <td class="cell-main"><a href="{% url 'purchasing:purchase_detail' p.pk %}">{{ p.number }}</a>{% if p.invoice_ref %}<span class="cell-sub">Invoice {{ p.invoice_ref }}</span>{% endif %}</td>
+            <td data-label="Invoice date">{{ p.ordered_on|date:"d M Y" }}</td>
+            <td data-label="Status">{{ p.get_status_display }}</td>
+            <td data-label="Value" class="num">{% money p.value|default:0 %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><p>No purchases from {{ supplier.name }} yet.</p></div>
+    {% endif %}
+  </section>
+  <aside class="panel">
+    <h2 style="margin-bottom: var(--space-4)">Contact</h2>
+    <dl class="facts">
+      <dt>Contact person</dt><dd>{{ supplier.contact_person|default:"Not recorded" }}</dd>
+      <dt>Phone</dt><dd>{% if supplier.phone %}<a href="tel:{{ supplier.phone }}">{{ supplier.phone }}</a>{% else %}Not recorded{% endif %}</dd>
+      <dt>Email</dt><dd>{% if supplier.email %}<a href="mailto:{{ supplier.email }}">{{ supplier.email }}</a>{% else %}Not recorded{% endif %}</dd>
+      <dt>Licence</dt><dd>{{ supplier.registration_number|default:"Not recorded" }}</dd>
+      <dt>Address</dt><dd>{{ supplier.address|default:"Not recorded"|linebreaksbr }}</dd>
+    </dl>
+    {% if supplier.notes %}<p class="small muted" style="margin-top: var(--space-4)">{{ supplier.notes }}</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

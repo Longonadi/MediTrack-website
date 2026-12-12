@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}{% if creating %}Add product{% else %}Edit {{ product.display_name }}{% endif %}{% endblock %}
+{% block content %}
+{% if creating %}
+<a class="back-link" href="{% url 'inventory:products' %}">{% icon "back" "s" %}Back to products</a>
+{% else %}
+<a class="back-link" href="{% url 'inventory:product_detail' product.pk %}">{% icon "back" "s" %}Back to {{ product.display_name }}</a>
+{% endif %}
+<div class="page-head">
+  <div>
+    <h1>{% if creating %}Add a product{% else %}Edit {{ product.display_name }}{% endif %}</h1>
+    <p>Stock is not entered here. After saving, receive stock into a batch with its expiry date.</p>
+  </div>
+</div>
+<div class="panel">
+  {% include "includes/form_errors.html" %}
+  <form method="post" class="form">
+    {% csrf_token %}
+    <div class="form-section">
+      <h2>What it is</h2>
+      <p>Staff search by brand, generic name or barcode, so fill in all three where you can.</p>
+      <div class="form-grid">
+        {% field form.brand_name %}
+        {% field form.generic_name %}
+        {% field form.strength %}
+        {% field form.dosage_form %}
+        {% field form.unit %}
+        {% field form.pack_size %}
+        {% field form.barcode extra_class="span-2" %}
+        {% field form.category %}
+        {% field form.new_category %}
+      </div>
+    </div>
+    <div class="form-section">
+      <h2>Controls</h2>
+      <p>The schedule decides what the point of sale asks for. Schedules are set by your platform operator and must be checked against current regulations.</p>
+      <div class="form-grid">
+        {% field form.schedule extra_class="span-2" %}
+        {% field form.status %}
+        {% field form.reorder_level %}
+      </div>
+    </div>
+    <div class="form-section">
+      <h2>Prices and supply</h2>
+      <div class="form-grid">
+        {% field form.selling_price %}
+        {% field form.purchase_price %}
+        {% field form.preferred_supplier extra_class="span-2" %}
+        {% field form.notes extra_class="span-2" %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-loading="Saving…">{% if creating %}Add product{% else %}Save changes{% endif %}</button>
+      <a class="btn btn--quiet" href="{% if creating %}{% url 'inventory:products' %}{% else %}{% url 'inventory:product_detail' product.pk %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

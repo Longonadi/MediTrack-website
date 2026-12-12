@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Adjust batch {{ batch.batch_number }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'inventory:product_detail' batch.product_id %}">{% icon "back" "s" %}Back to {{ batch.product.display_name }}</a>
+<div class="page-head">
+  <div>
+    <h1>Adjust batch <span class="label-print">{{ batch.batch_number }}</span></h1>
+    <p>{{ batch.product.display_name }}, expires <span class="label-print">{{ batch.expires_on|date:"d M Y" }}</span>. The system holds <strong class="tabular">{{ batch.quantity_on_hand }} {{ batch.product.unit }}</strong>.</p>
+  </div>
+</div>
+<div class="panel">
+  {% if batch.is_expired %}
+  <div class="msg msg--error errorlist-top">{% icon "x-circle" %}<div class="msg-body">This batch has expired. It cannot be sold, and stock cannot be added to it. Write off the units when you remove them from the shelf.</div></div>
+  {% endif %}
+  {% include "includes/form_errors.html" %}
+  <form method="post" class="form">
+    {% csrf_token %}
+    <fieldset class="fieldset">
+      <legend class="label">{{ form.mode.label }}</legend>
+      <div class="choice-cards">
+        {% for radio in form.mode %}
+        <label class="choice" for="{{ radio.id_for_label }}">{{ radio.tag }}<strong>{{ radio.choice_label }}</strong>
+          <span>{% if radio.data.value == "count" %}Set the quantity to what you counted on the shelf.{% else %}Remove damaged, expired or lost units.{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="form-grid" style="margin-top: var(--space-5)">
+      {% field form.quantity %}
+      {% field form.reason extra_class="span-2" %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-loading="Saving…">Save adjustment</button>
+      <a class="btn btn--quiet" href="{% url 'inventory:product_detail' batch.product_id %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

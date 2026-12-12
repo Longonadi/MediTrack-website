@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Sale {{ sale.number }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'sales:list' %}">{% icon "back" "s" %}Back to sales</a>
+<div class="page-head">
+  <div>
+    <h1>Sale {{ sale.number }}</h1>
+    <p>{{ sale.created_at|date:"l j F Y, H:i" }} at {{ sale.branch.name }}, sold by {{ sale.cashier.full_name }}.{% if sale.supervising_pharmacist %} Supervised by {{ sale.supervising_pharmacist.full_name }} ({{ sale.supervising_pharmacist.pharmacist_reg_no|default:"registration not recorded" }}).{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    {% if can_return %}<a class="btn" href="{% url 'sales:sale_return' sale.pk %}">{% icon "return" %}Record a return</a>{% endif %}
+    <a class="btn btn--primary" href="{% url 'sales:receipt' sale.pk %}" target="_blank" rel="noopener">{% icon "printer" %}Print receipt</a>
+  </div>
+</div>
+<div class="grid-main-side">
+  <div class="stack">
+    <section class="panel panel--flush" aria-labelledby="items-h">
+      <div class="panel-head"><h2 id="items-h">Items and batches issued</h2></div>
+      <div class="table-wrap">
+        <table class="table table--stack">
+          <thead><tr><th scope="col">Item</th><th scope="col">Batches (FEFO)</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Unit price</th><th scope="col" class="num">Line total</th></tr></thead>
+          <tbody>
+          {% for l in lines %}
+            <tr>
+              <td class="cell-main"><a href="{% url 'inventory:product_detail' l.product_id %}">{{ l.product_name }}</a>{% if l.requires_prescription %}<span class="cell-sub rx">{% icon "rx" "s" %}Prescription only</span>{% endif %}{% if l.returned_quantity %}<span class="cell-sub">{{ l.returned_quantity }} returned</span>{% endif %}</td>
+              <td data-label="Batches">{% for a in l.allocations.all %}<span class="label-print">{{ a.batch.batch_number }}</span> × {{ a.quantity }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+              <td data-label="Quantity" class="num">{{ l.quantity }}</td>
+              <td data-label="Unit price" class="num">{% money l.unit_price %}</td>
+              <td data-label="Line total" class="num">{% money l.line_total %}{% if l.discount %}<span class="cell-sub">after {% money l.discount %} discount</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if returns %}
+    <section class="panel panel--flush" aria-labelledby="ret-h">
+      <div class="panel-head"><h2 id="ret-h">Returns</h2></div>
+      <div class="table-wrap">
+        <table class="table table--stack">
+          <thead><tr><th scope="col">Return</th><th scope="col">Items</th><th scope="col">Reason</th><th scope="col" class="num">Refund</th></tr></thead>
+          <tbody>
+          {% for r in returns %}
+            <tr>
+              <td class="cell-main">{{ r.number }}<span class="cell-sub">{{ r.created_at|date:"d M Y, H:i" }} by {{ r.processed_by.full_name }}</span></td>
+              <td data-label="Items">{% for rl in r.lines.all %}{{ rl.quantity }} × {{ rl.sale_line.product_name }}{% if rl.restocked_quantity %} ({{ rl.restocked_quantity }} restocked){% else %} (not restocked){% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+              <td data-label="Reason">{{ r.reason }}</td>
+              <td data-label="Refund" class="num">{% money r.refund_amount %}<span class="cell-sub">{{ r.get_refund_method_display }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <div class="panel">
+      <h2 class="section-title">Totals</h2>
+      <dl class="totals" style="margin-top:0">
+        <dt>Subtotal</dt><dd>{% money sale.subtotal %}</dd>
+        <dt>Discount</dt><dd>{% money sale.discount %}</dd>
+        <dt>Total</dt><dd><strong>{% money sale.total %}</strong></dd>
+        {% for p in payments %}<dt>{{ p.get_method_display }}{% if p.reference %} <span class="code">{{ p.reference }}</span>{% endif %}</dt><dd>{% money p.amount %}</dd>{% endfor %}
+        <dt>Change given</dt><dd>{% money sale.change_given %}</dd>
+        {% if sale.refunded_total %}<dt>Refunded</dt><dd>{% money sale.refunded_total %}</dd><dt>Net</dt><dd><strong>{% money sale.net_total %}</strong></dd>{% endif %}
+      </dl>
+    </div>
+    {% if sale.prescription %}
+    <div class="panel">
+      <h2 class="section-title">Prescription</h2>
+      <dl class="facts">
+        <dt>Patient</dt><dd>{{ sale.prescription.patient_name }}</dd>
+        <dt>Prescriber</dt><dd>{{ sale.prescription.prescriber_name }}</dd>
+        <dt>Registration</dt><dd class="code">{{ sale.prescription.prescriber_reg_no }}</dd>
+        {% if sale.prescription.facility %}<dt>Facility</dt><dd>{{ sale.prescription.facility }}</dd>{% endif %}
+        <dt>Dated</dt><dd>{{ sale.prescription.issued_on|date:"d M Y" }}</dd>
+        {% if sale.prescription.notes %}<dt>Notes</dt><dd>{{ sale.prescription.notes }}</dd>{% endif %}
+      </dl>
+    </div>
+    {% endif %}
+    {% if sale.customer_name or sale.customer_phone %}
+    <div class="panel">
+      <h2 class="section-title">Customer</h2>
+      <p>{{ sale.customer_name }}{% if sale.customer_phone %}<br>{{ sale.customer_phone }}{% endif %}</p>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Purchases{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Purchases</h1>
+    <p>Supplier deliveries. A purchase adds stock only when it is received, so a second person can check the goods first.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn--primary" href="{% url 'purchasing:purchase_create' %}">{% icon "plus" %}Record purchase</a></div>
+</div>
+{% if not any %}
+<div class="panel empty">
+  <h2>No purchases yet</h2>
+  <p>{% if has_suppliers %}Record a delivery with its batch numbers and expiry dates, then receive it into stock.{% else %}Add a supplier first, then record their deliveries here.{% endif %}</p>
+  {% if has_suppliers %}<a class="btn btn--primary" href="{% url 'purchasing:purchase_create' %}">{% icon "plus" %}Record your first purchase</a>{% else %}<a class="btn btn--primary" href="{% url 'purchasing:supplier_create' %}">{% icon "plus" %}Add a supplier</a>{% endif %}
+</div>
+{% else %}
+<form class="filters" method="get" role="search">
+  <div class="field field--wide"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Purchase number, invoice or supplier" autocomplete="off"></div>
+  <div class="field"><label for="status">Status</label>
+    <select id="status" name="status"><option value="">All</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </div>
+  <button class="btn" type="submit">{% icon "search" %}Filter</button>
+</form>
+<div class="panel panel--flush">
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">Purchase</th><th scope="col">Supplier</th><th scope="col">Invoice date</th><th scope="col" class="num">Lines</th><th scope="col" class="num">Value</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for p in page_obj %}
+        <tr>
+          <td class="cell-main"><a href="{% url 'purchasing:purchase_detail' p.pk %}">{{ p.number }}</a>{% if p.invoice_ref %}<span class="cell-sub">Invoice {{ p.invoice_ref }}</span>{% endif %}</td>
+          <td data-label="Supplier">{{ p.supplier.name }}</td>
+          <td data-label="Invoice date">{{ p.ordered_on|date:"d M Y" }}</td>
+          <td data-label="Lines" class="num">{{ p.line_count }}</td>
+          <td data-label="Value" class="num">{% money p.value|default:0 %}</td>
+          <td data-label="Status">{% if p.status == "received" %}<span class="status status--ok">{% icon "check" "s" %}Received</span>{% elif p.status == "draft" %}<span class="status status--info">{% icon "clock" "s" %}Draft, not in stock</span>{% else %}<span class="status status--muted">Cancelled</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pager.html" %}
+  {% else %}
+  <div class="empty"><h2>No purchases match</h2><p>Try another search or status.</p></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base_public.html" %}
+{% block title %}Not available for your role{% endblock %}
+{% block body %}
+<main class="error-page" id="main">
+  <div>
+    <span class="code-figure">403</span>
+    <h1>Your role cannot open this page</h1>
+    <p>Ask your business owner or administrator if you need access. They can change roles under Staff.</p>
+    <a class="btn btn--primary" href="/">Go to your dashboard</a>
+  </div>
+</main>
+{% endblock %}

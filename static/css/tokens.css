@@ -1,0 +1,90 @@
+/* MediTrack design tokens. Contrast ratios are listed in docs/DESIGN_SYSTEM.md. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/atkinson-next-var.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("../fonts/atkinson-mono-var.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Colour, named by job */
+  --bg: #F3F5F6;
+  --surface: #FFFFFF;
+  --sunken: #E9EDEF;
+  --text: #14212B;
+  --text-muted: #4B5B67;
+  --line: #C9D1D7;
+  --control: #7A8792;
+  --accent: #0B6152;
+  --accent-hover: #084A3F;
+  --accent-soft: #E3F1EE;
+  --on-accent: #FFFFFF;
+  --danger: #A8261D;
+  --danger-hover: #861E17;
+  --danger-soft: #FBEAE8;
+  --notice: #1D4F91;
+  --notice-soft: #E7EEF8;
+  --ok: #1C6B3A;
+  --ok-soft: #E6F2EA;
+  --focus: #1D4F91;
+  --nav-bg: #14212B;
+  --nav-raised: #1F2F3B;
+  --nav-text: #D9E1E6;
+  --nav-muted: #9FB0BC;
+  --nav-focus: #9CC7FF;
+  --disabled-text: #55636E;
+  --disabled-bg: #E2E7EA;
+  --selection: #BFE0D9;
+
+  /* Type */
+  --font-ui: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --font-code: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --step--1: 0.8125rem;  /* 13px helper text */
+  --step-0: 1.0625rem;   /* 17px body */
+  --step-1: 1.25rem;     /* 20px section */
+  --step-2: 1.5625rem;   /* 25px page title */
+  --step-3: 2rem;        /* 32px figures */
+  --step-4: 2.625rem;    /* 42px sign-in heading */
+  --lh-body: 1.5;
+  --lh-tight: 1.2;
+  --weight-regular: 400;
+  --weight-bold: 700;
+
+  /* Space: 4 8 12 16 24 32 48 64 96 128 160 */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+  --space-11: 10rem;
+
+  /* Shape */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --shadow-float: 0 8px 24px rgb(20 33 43 / 0.16);
+
+  /* Layout */
+  --page-max: 1440px;
+  --measure: 65ch;
+  --sidebar: 248px;
+  --tap: 44px;
+
+  /* Motion */
+  --dur-fast: 150ms;
+  --dur-reveal: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}{% if purchase %}Edit purchase {{ purchase.number }}{% else %}Record purchase{% endif %}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% if purchase %}{% url 'purchasing:purchase_detail' purchase.pk %}{% else %}{% url 'purchasing:purchases' %}{% endif %}">{% icon "back" "s" %}Back to {% if purchase %}purchase {{ purchase.number }}{% else %}purchases{% endif %}</a>
+<div class="page-head">
+  <div>
+    <h1>{% if purchase %}Edit purchase {{ purchase.number }}{% else %}Record a purchase{% endif %}</h1>
+    <p>Copy each line from the supplier's invoice and the packs themselves: batch number and expiry date are printed on the carton.</p>
+  </div>
+</div>
+{% include "includes/form_errors.html" %}
+{% if formset.non_form_errors %}<div class="msg msg--error errorlist-top" role="alert">{% icon "alert" %}<div class="msg-body">{% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div></div>{% endif %}
+<form method="post" data-purchase-form>
+  {% csrf_token %}
+  <section class="panel" aria-labelledby="h-inv">
+    <h2 id="h-inv" style="margin-bottom: var(--space-4)">Invoice</h2>
+    <div class="form-grid">
+      {% field form.supplier %}
+      {% field form.invoice_ref %}
+      {% field form.ordered_on %}
+      {% field form.notes %}
+    </div>
+  </section>
+  <section class="panel panel--flush" aria-labelledby="h-lines">
+    <div class="panel-head"><h2 id="h-lines">Lines</h2><p>Running total <strong class="tabular" data-purchase-total>{{ business.currency_symbol }}0.00</strong></p></div>
+    {{ formset.management_form }}
+    <div class="table-wrap">
+      <table class="table table--stack purchase-lines">
+        <thead><tr><th scope="col">Product</th><th scope="col">Batch number</th><th scope="col">Manufactured</th><th scope="col">Expiry date</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Cost per unit</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+        <tbody data-lines>
+        {% for f in formset %}
+          {% include "purchasing/_line_row.html" with f=f %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="btn" type="button" data-add-line>{% icon "plus" %}Add line</button>
+    </div>
+  </section>
+  <template data-empty-line>{% include "purchasing/_line_row.html" with f=formset.empty_form %}</template>
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit" name="action" value="receive" data-loading="Receiving…">Save and receive into stock</button>
+    <button class="btn" type="submit" name="action" value="draft" data-loading="Saving…">Save as draft</button>
+    <a class="btn btn--quiet" href="{% url 'purchasing:purchases' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const form = document.querySelector("[data-purchase-form]");
+  const body = form.querySelector("[data-lines]");
+  const tpl = document.querySelector("[data-empty-line]");
+  const total = form.querySelector("[data-purchase-total]");
+  const totalForms = form.querySelector('input[name="lines-TOTAL_FORMS"]');
+  const symbol = "{{ business.currency_symbol|escapejs }}";
+  const fmt = (n) => symbol + n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const recalc = () => {
+    let sum = 0;
+    body.querySelectorAll("tr").forEach((tr) => {
+      const del = tr.querySelector('input[name$="-DELETE"]');
+      if (del && del.checked) return;
+      const q = parseFloat((tr.querySelector('input[name$="-quantity"]') || {}).value) || 0;
+      const c = parseFloat((tr.querySelector('input[name$="-unit_cost"]') || {}).value) || 0;
+      sum += q * c;
+    });
+    total.textContent = fmt(sum);
+  };
+  form.querySelector("[data-add-line]").addEventListener("click", () => {
+    const index = parseInt(totalForms.value, 10);
+    const html = tpl.innerHTML.replace(/__prefix__/g, String(index));
+    body.insertAdjacentHTML("beforeend", html);
+    totalForms.value = String(index + 1);
+    const row = body.lastElementChild;
+    const first = row.querySelector("select, input:not([type=hidden])");
+    if (first) first.focus();
+  });
+  body.addEventListener("input", recalc);
+  body.addEventListener("change", (e) => {
+    if (e.target.matches('input[name$="-DELETE"]')) {
+      e.target.closest("tr").classList.toggle("is-removed", e.target.checked);
+    }
+    recalc();
+  });
+  recalc();
+})();
+</script>
+{% endblock %}

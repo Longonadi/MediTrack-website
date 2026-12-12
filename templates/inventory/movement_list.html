@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Stock movements{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Stock movements</h1>
+    <p>Every change to stock, newest first. Entries cannot be edited or deleted.</p>
+  </div>
+</div>
+<form class="filters" method="get" role="search">
+  <div class="field field--wide">
+    <label for="q">Search</label>
+    <input type="search" id="q" name="q" value="{{ q }}" placeholder="Product, batch or reference such as S-000012" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="kind">Type</label>
+    <select id="kind" name="kind">
+      <option value="">All types</option>
+      {% for value, label in kinds %}<option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn" type="submit">{% icon "search" %}Filter</button>
+</form>
+<div class="panel panel--flush">
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">When</th><th scope="col">Product</th><th scope="col">Batch</th><th scope="col">Change</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Balance</th><th scope="col">By</th></tr></thead>
+      <tbody>
+      {% for m in page_obj %}
+        <tr>
+          <td class="cell-main">{{ m.created_at|date:"d M Y, H:i" }}</td>
+          <td data-label="Product"><a href="{% url 'inventory:product_detail' m.product_id %}">{{ m.product.display_name }}</a></td>
+          <td data-label="Batch"><span class="label-print">{{ m.batch.batch_number }}</span></td>
+          <td data-label="Change">{{ m.get_kind_display }}{% if m.reference %} <span class="muted">{{ m.reference }}</span>{% endif %}{% if m.note %}<span class="cell-sub">{{ m.note }}</span>{% endif %}</td>
+          <td data-label="Quantity" class="num">{{ m.quantity|stringformat:"+d" }}</td>
+          <td data-label="Balance" class="num">{{ m.balance_after }}</td>
+          <td data-label="By">{{ m.user.full_name|default:"System" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pager.html" %}
+  {% else %}
+  <div class="empty"><h2>No movements found</h2><p>Stock movements are recorded when stock is received, sold, returned, adjusted or written off.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

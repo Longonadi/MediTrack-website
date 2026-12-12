@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Sales and returns{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Sales and returns</h1>
+    <p>{% if perms_mt.sales_view_all %}Every completed sale in {{ business.name }}.{% else %}Sales you have completed.{% endif %} Open a sale to print its receipt{% if perms_mt.sales_return %} or record a return{% endif %}.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "pos" %}New sale</a></div>
+</div>
+<form class="filters" method="get" role="search">
+  <div class="field field--wide"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Sale number, customer name or phone" autocomplete="off"></div>
+  <div class="field"><label for="period">Period</label>
+    <select id="period" name="period">
+      <option value="">All time</option>
+      <option value="today" {% if period == "today" %}selected{% endif %}>Today</option>
+      <option value="week" {% if period == "week" %}selected{% endif %}>Last 7 days</option>
+      <option value="month" {% if period == "month" %}selected{% endif %}>This month</option>
+    </select>
+  </div>
+  {% if cashiers %}
+  <div class="field"><label for="cashier">Sold by</label>
+    <select id="cashier" name="cashier"><option value="">Anyone</option>{% for c in cashiers %}<option value="{{ c.pk }}" {% if cashier == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}</select>
+  </div>
+  {% endif %}
+  <button class="btn" type="submit">{% icon "search" %}Filter</button>
+</form>
+<div class="panel panel--flush">
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">Sale</th><th scope="col">When</th><th scope="col">Sold by</th><th scope="col">Paid by</th><th scope="col" class="num">Total</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for s in page_obj %}
+        <tr>
+          <td class="cell-main"><a href="{% url 'sales:sale_detail' s.pk %}">{{ s.number }}</a>{% if s.customer_name %}<span class="cell-sub">{{ s.customer_name }}</span>{% endif %}</td>
+          <td data-label="When">{{ s.created_at|date:"d M Y, H:i" }}</td>
+          <td data-label="Sold by">{{ s.cashier.full_name }}</td>
+          <td data-label="Paid by">{% for p in s.payments.all %}{{ p.get_method_display }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td data-label="Total" class="num">{% money s.total %}</td>
+          <td data-label="Status">{% if s.status == "completed" %}<span class="status status--ok">{% icon "check" "s" %}Completed</span>{% else %}<span class="status status--info">{% icon "return" "s" %}{{ s.get_status_display }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pager.html" %}
+  {% else %}
+  <div class="empty">
+    <h2>No sales {% if q or period or cashier %}match these filters{% else %}yet{% endif %}</h2>
+    <p>{% if q or period or cashier %}Try a wider period or clear the search.{% else %}Completed sales appear here with their receipts.{% endif %}</p>
+    <a class="btn btn--primary" href="{% url 'sales:pos' %}">Open the point of sale</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

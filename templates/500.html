@@ -1,0 +1,12 @@
+{% extends "base_public.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block body %}
+<main class="error-page" id="main">
+  <div>
+    <span class="code-figure">500</span>
+    <h1>MediTrack could not finish that request</h1>
+    <p>Nothing half-done was saved: sales and stock changes either complete fully or not at all. Try again; if it keeps happening, note the time and tell your administrator.</p>
+    <a class="btn btn--primary" href="/">Go to your dashboard</a>
+  </div>
+</main>
+{% endblock %}

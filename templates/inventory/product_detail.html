@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}{{ product.display_name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'inventory:products' %}">{% icon "back" "s" %}Back to products</a>
+<div class="page-head">
+  <div>
+    <h1>{{ product.display_name }}</h1>
+    <p>{{ product.generic_name|default:"No generic name recorded" }}{% if product.pack_size %}, {{ product.pack_size }}{% endif %}. Sold per {{ product.unit }}.</p>
+  </div>
+  {% if perms_mt.inventory_manage %}
+  <div class="page-actions">
+    <a class="btn" href="{% url 'inventory:product_edit' product.pk %}">{% icon "edit" %}Edit product</a>
+    <a class="btn btn--primary" href="{% url 'inventory:batch_receive' %}?product={{ product.pk }}">{% icon "plus" %}Receive stock</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if not allowed %}
+<div class="msg msg--error errorlist-top" role="alert">{% icon "alert" %}<div class="msg-body">This product's schedule ({{ product.schedule.name }}) is not permitted for a {{ business.get_business_type_display|lower }}. It cannot be received or sold.</div></div>
+{% endif %}
+
+<div class="grid-main-side">
+  <div class="stack">
+    <section class="panel panel--flush" aria-labelledby="batches-h">
+      <div class="panel-head">
+        <h2 id="batches-h">Batches, earliest expiry first</h2>
+        <a href="?{% if show_empty %}{% else %}empty=1{% endif %}">{% if show_empty %}Hide empty batches{% else %}Show empty batches{% endif %}</a>
+      </div>
+      {% if batches %}
+      <div class="table-wrap">
+        <table class="table table--stack">
+          <thead><tr><th scope="col">Batch</th><th scope="col">Expiry</th><th scope="col" class="num">On hand</th><th scope="col" class="num">Unit cost</th><th scope="col">State</th>{% if perms_mt.inventory_adjust %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for batch in batches %}
+            <tr>
+              <td class="cell-main"><span class="label-print">{{ batch.batch_number }}</span>{% if batch == next_batch %}<span class="cell-sub">Sells next</span>{% endif %}</td>
+              <td data-label="Expiry"><span class="label-print">{{ batch.expires_on|date:"d M Y" }}</span></td>
+              <td data-label="On hand" class="num">{{ batch.quantity_on_hand }}</td>
+              <td data-label="Unit cost" class="num">{% money batch.unit_cost %}</td>
+              <td data-label="State">{% expiry_status batch %}</td>
+              {% if perms_mt.inventory_adjust %}<td class="table-actions">{% if batch.quantity_on_hand or not batch.is_expired %}<a class="btn btn--quiet" href="{% url 'inventory:batch_adjust' batch.pk %}">Adjust<span class="visually-hidden"> batch {{ batch.batch_number }}</span></a>{% endif %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">
+        <p>No stock in {{ branch.name }}. Receive a batch to make this product available for sale.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel panel--flush" aria-labelledby="mov-h">
+      <div class="panel-head"><h2 id="mov-h">Recent stock movements</h2>{% if perms_mt.inventory_manage %}<a href="{% url 'inventory:movements' %}?q={{ product.brand_name|urlencode }}">All movements</a>{% endif %}</div>
+      {% if movements %}
+      <div class="table-wrap">
+        <table class="table table--stack">
+          <thead><tr><th scope="col">When</th><th scope="col">Change</th><th scope="col">Batch</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Balance</th><th scope="col">By</th></tr></thead>
+          <tbody>
+          {% for m in movements %}
+            <tr>
+              <td class="cell-main">{{ m.created_at|date:"d M Y, H:i" }}</td>
+              <td data-label="Change">{{ m.get_kind_display }}{% if m.reference %} <span class="muted">{{ m.reference }}</span>{% endif %}{% if m.note %}<span class="cell-sub">{{ m.note }}</span>{% endif %}</td>
+              <td data-label="Batch"><span class="label-print">{{ m.batch.batch_number }}</span></td>
+              <td data-label="Quantity" class="num">{{ m.quantity|stringformat:"+d" }}</td>
+              <td data-label="Balance" class="num">{{ m.balance_after }}</td>
+              <td data-label="By">{{ m.user.full_name|default:"System" }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty"><p>No stock has moved yet.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="panel">
+    <h2 style="margin-bottom: var(--space-4)">Summary</h2>
+    <dl class="facts">
+      <dt>Sellable stock</dt><dd class="tabular">{{ stock.sellable_qty }} {{ product.unit }}</dd>
+      <dt>Expired, not yet written off</dt><dd class="tabular">{% if stock.expired_qty %}<span class="status status--expired">{% icon "x-circle" "s" %}{{ stock.expired_qty }}</span>{% else %}None{% endif %}</dd>
+      <dt>Stock state</dt><dd>{% stock_status stock %}</dd>
+      <dt>Reorder level</dt><dd class="tabular">{{ product.reorder_level }}</dd>
+      <dt>Selling price</dt><dd class="tabular">{% money product.selling_price %}</dd>
+      <dt>Usual cost</dt><dd class="tabular">{% money product.purchase_price %}</dd>
+      <dt>Schedule</dt><dd>{% schedule_tag product.schedule %}{% if product.schedule.requires_pharmacist and not product.schedule.requires_prescription %}<span class="cell-sub">Pharmacist supervision needed</span>{% endif %}</dd>
+      <dt>Category</dt><dd>{{ product.category.name|default:"None" }}</dd>
+      <dt>Barcode</dt><dd>{% if product.barcode %}<span class="label-print">{{ product.barcode }}</span>{% else %}None{% endif %}</dd>
+      <dt>Preferred supplier</dt><dd>{{ product.preferred_supplier.name|default:"None" }}</dd>
+      <dt>Status</dt><dd>{{ product.get_status_display }}</dd>
+    </dl>
+    {% if product.notes %}<p class="small muted" style="margin-top: var(--space-4)">{{ product.notes }}</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

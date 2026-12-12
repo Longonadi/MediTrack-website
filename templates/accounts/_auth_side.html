@@ -1,0 +1,13 @@
+{% load static %}<div class="auth-side">
+  <a class="brand" href="{% url 'accounts:login' %}">
+    <img class="brand-mark" src="{% static 'img/favicon.svg' %}" width="28" height="28" alt="">
+    <span class="brand-name">MediTrack</span>
+  </a>
+  <h1>Know what is on your shelves, and when it expires.</h1>
+  <p>Stock by batch, sales that issue the earliest expiry first, and prescription checks that stop a risky sale before it happens. For licensed pharmacies and patent medicine vendors.</p>
+  <table class="auth-ledger" aria-hidden="true">
+    <tr><td>Amoxicillin 500 mg caps, lot AMX2408</td><td>exp 03/2027</td></tr>
+    <tr><td>Paracetamol 500 mg tabs, lot PCM1191</td><td>exp 11/2027</td></tr>
+    <tr><td>ORS sachets, lot ORS0052</td><td>exp 06/2028</td></tr>
+  </table>
+</div>

@@ -1,0 +1,44 @@
+{% extends "base_public.html" %}
+{% load mt %}
+{% block title %}Receipt {{ sale.number }}{% endblock %}
+{% block body %}
+<main class="main" style="margin:0; padding: var(--space-5) var(--space-4)">
+  <div class="receipt">
+    <div class="receipt-head">
+      <h1 style="font-size: var(--step-1)">{{ sale.business.name }}</h1>
+      <p class="small">{{ sale.branch.name }}{% if sale.business.address %}, {{ sale.business.address }}{% endif %}</p>
+      {% if sale.business.phone %}<p class="small">{{ sale.business.phone }}</p>{% endif %}
+      {% if sale.business.licence_number %}<p class="small">Licence <span class="code">{{ sale.business.licence_number }}</span></p>{% endif %}
+    </div>
+    <dl class="totals small" style="margin: 0 0 var(--space-4)">
+      <dt>Receipt</dt><dd class="code">{{ sale.number }}</dd>
+      <dt>Date</dt><dd>{{ sale.created_at|date:"d M Y, H:i" }}</dd>
+      <dt>Served by</dt><dd>{{ sale.cashier.full_name }}</dd>
+      {% if sale.supervising_pharmacist %}<dt>Pharmacist</dt><dd>{{ sale.supervising_pharmacist.full_name }}</dd>{% endif %}
+    </dl>
+    <table class="table small">
+      <thead><tr><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for l in lines %}
+        <tr><td>{{ l.product_name }}<span class="cell-sub">{% money l.unit_price %} each</span></td><td class="num">{{ l.quantity }}</td><td class="num">{% money l.gross_total %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <dl class="totals">
+      <dt>Subtotal</dt><dd>{% money sale.subtotal %}</dd>
+      {% if sale.discount %}<dt>Discount</dt><dd>−{% money sale.discount %}</dd>{% endif %}
+      <dt><strong>Total</strong></dt><dd><strong>{% money sale.total %}</strong></dd>
+      {% for p in payments %}<dt>{{ p.get_method_display }}</dt><dd>{% money p.amount %}</dd>{% endfor %}
+      <dt>Change</dt><dd>{% money sale.change_given %}</dd>
+    </dl>
+    <div class="receipt-foot small">
+      {% if sale.business.receipt_footer %}<p>{{ sale.business.receipt_footer }}</p>{% endif %}
+      <p>Keep this receipt for returns.</p>
+    </div>
+    <div class="form-actions form-actions--center no-print">
+      <button class="btn btn--primary" type="button" data-print>{% icon "printer" %}Print</button>
+      <a class="btn btn--quiet" href="{% url 'sales:sale_detail' sale.pk %}">View sale</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

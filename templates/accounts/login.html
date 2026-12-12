@@ -1,0 +1,26 @@
+{% extends "base_public.html" %}
+{% load mt %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="auth">
+  {% include "accounts/_auth_side.html" %}
+  <main class="auth-main" id="main">
+    <div class="auth-panel">
+      <h2>Sign in to your workspace</h2>
+      <p>Use the email your business owner or administrator registered for you.</p>
+      {% if messages %}<div class="messages" role="status">{% for message in messages %}<div class="msg msg--{{ message.tags }}">{% icon "info" %}<div class="msg-body">{{ message }}</div></div>{% endfor %}</div>{% endif %}
+      {% include "includes/form_errors.html" %}
+      <form method="post" class="stack" novalidate-blur>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% field form.email %}
+        {% field form.password %}
+        <div class="form-actions">
+          <button class="btn btn--primary btn--large btn--block" type="submit" data-loading="Signing in…" {% if locked %}disabled{% endif %}>Sign in</button>
+        </div>
+      </form>
+      <p class="auth-alt">New business? <a href="{% url 'accounts:register' %}">Register your pharmacy or PPMV</a>.</p>
+    </div>
+  </main>
+</div>
+{% endblock %}

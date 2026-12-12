@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Receive stock{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'inventory:batches' %}">{% icon "back" "s" %}Back to batches</a>
+<div class="page-head">
+  <div>
+    <h1>Receive stock into a batch</h1>
+    <p>Use this for opening stock or one-off receipts. For supplier deliveries, <a href="{% url 'purchasing:purchase_create' %}">record a purchase</a> so costs and supplier history are kept together.</p>
+  </div>
+</div>
+<div class="panel">
+  {% include "includes/form_errors.html" %}
+  <form method="post" class="form">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% field form.product extra_class="span-2" %}
+      {% field form.batch_number %}
+      {% field form.quantity %}
+      {% field form.manufactured_on %}
+      {% field form.expires_on %}
+      {% field form.unit_cost %}
+      {% field form.supplier %}
+      {% field form.note extra_class="span-2" %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-loading="Receiving…">Receive stock</button>
+      <a class="btn btn--quiet" href="{% url 'inventory:batches' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

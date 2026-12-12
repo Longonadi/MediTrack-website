@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Business settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Business settings</h1>
+    <p>Registered as a {{ business.get_business_type_display|lower }}. To change the business type, contact MediTrack support, because it changes which products you may sell.</p>
+  </div>
+</div>
+<div class="panel">
+  {% include "includes/form_errors.html" %}
+  <form method="post" class="form">
+    {% csrf_token %}
+    <div class="form-section">
+      <h2>Business details</h2>
+      <p>Printed on receipts and reports.</p>
+      <div class="form-grid">
+        {% field form.name extra_class="span-2" %}
+        {% field form.licence_number extra_class="span-2" %}
+        {% if form.superintendent_name %}{% field form.superintendent_name %}{% field form.superintendent_reg_no %}{% endif %}
+        {% field form.phone %}
+        {% field form.email %}
+        {% field form.address extra_class="span-2" %}
+        {% field form.receipt_footer extra_class="span-2" %}
+      </div>
+    </div>
+    <div class="form-section">
+      <h2>Controls</h2>
+      <p>Owners and administrators can give any discount. These limits apply to everyone else.</p>
+      <div class="form-grid">
+        {% field form.attendant_max_discount %}
+        {% field form.pharmacist_max_discount %}
+        {% field form.expiry_alert_days %}
+        {% field form.currency_symbol %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-loading="Saving…">Save settings</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

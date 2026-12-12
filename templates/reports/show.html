@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load mt reports_extras %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'reports:index' %}">{% icon "back" "s" %}Back to reports</a>
+<div class="page-head">
+  <div>
+    <h1>{{ report.title }}</h1>
+    <p>{{ report.description }} {{ report.period }}.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% querystring format='xlsx' %}">{% icon "download" %}Excel</a>
+    <a class="btn" href="{% querystring format='pdf' %}">{% icon "download" %}PDF</a>
+  </div>
+</div>
+{% if uses_range or slug == "expiry" %}
+<form class="filters" method="get">
+  {% if uses_range %}
+  <div class="field"><label for="from">From</label><input type="date" id="from" name="from" value="{{ params.date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="to">To</label><input type="date" id="to" name="to" value="{{ params.date_to|date:'Y-m-d' }}"></div>
+  {% endif %}
+  {% if slug == "sales" %}
+  <div class="field"><label for="group">Group by</label>
+    <select id="group" name="group">
+      <option value="day" {% if params.group == "day" %}selected{% endif %}>Day</option>
+      <option value="week" {% if params.group == "week" %}selected{% endif %}>Week</option>
+      <option value="month" {% if params.group == "month" %}selected{% endif %}>Month</option>
+    </select>
+  </div>
+  {% endif %}
+  {% if slug == "expiry" %}
+  <div class="field"><label for="days">Expiring within (days)</label><input type="number" id="days" name="days" min="1" max="730" value="{{ params.days }}" inputmode="numeric"></div>
+  {% endif %}
+  <button class="btn" type="submit">Update report</button>
+</form>
+{% endif %}
+<div class="panel panel--flush">
+  {% if report.rows %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <caption class="visually-hidden">{{ report.title }}, {{ report.period }}</caption>
+      <thead><tr>{% for c in report.columns %}<th scope="col"{% if c.kind in numeric %} class="num"{% endif %}>{{ c.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in report.rows %}
+        <tr>{% for c in report.columns %}<td data-label="{{ c.label }}" class="{% if forloop.first %}cell-main{% endif %}{% if c.kind in numeric %} num{% endif %}">{% if c.kind == "code" %}<span class="label-print">{% report_cell row c %}</span>{% elif c.key == "state" %}<span class="status status--{% if row.state == 'Expired' %}expired{% else %}expiring{% endif %}">{% if row.state == 'Expired' %}{% icon "x-circle" "s" %}{% else %}{% icon "clock" "s" %}{% endif %}{{ row.state }}</span>{% else %}{% report_cell row c %}{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+      {% if report.totals %}
+      <tfoot><tr>{% for c in report.columns %}<td data-label="{{ c.label }}" class="{% if c.kind in numeric %}num{% endif %}">{% report_cell report.totals c %}</td>{% endfor %}</tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h2>Nothing to report</h2><p>There are no records for this report{% if uses_range %} between these dates. Try a wider range{% endif %}.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

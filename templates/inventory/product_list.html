@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Products</h1>
+    <p>Sellable stock excludes expired batches. Figures are for {{ branch.name }}.</p>
+  </div>
+  {% if perms_mt.inventory_manage %}
+  <div class="page-actions">
+    <a class="btn" href="{% url 'inventory:batch_receive' %}">Receive stock</a>
+    <a class="btn btn--primary" href="{% url 'inventory:product_create' %}">{% icon "plus" %}Add product</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if not any_products %}
+<div class="panel empty">
+  <h2>No products yet</h2>
+  <p>Add each medicine once with its strength, form, schedule and price. You then receive stock into batches with their expiry dates.</p>
+  {% if perms_mt.inventory_manage %}<a class="btn btn--primary" href="{% url 'inventory:product_create' %}">{% icon "plus" %}Add your first product</a>{% endif %}
+</div>
+{% else %}
+<form class="filters" method="get" role="search">
+  <div class="field field--wide">
+    <label for="q">Search</label>
+    <input type="search" id="q" name="q" value="{{ q }}" placeholder="Brand, generic or barcode" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="stock">Stock</label>
+    <select id="stock" name="stock">
+      <option value="">Any</option>
+      <option value="low" {% if filters.stock == "low" %}selected{% endif %}>Low stock</option>
+      <option value="out" {% if filters.stock == "out" %}selected{% endif %}>Out of stock</option>
+      <option value="ok" {% if filters.stock == "ok" %}selected{% endif %}>In stock</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All</option>
+      {% for c in categories %}<option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="schedule">Schedule</label>
+    <select id="schedule" name="schedule">
+      <option value="">All</option>
+      {% for s in schedules %}<option value="{{ s.pk }}" {% if filters.schedule == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="active" {% if filters.status == "active" %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if filters.status == "inactive" %}selected{% endif %}>Inactive</option>
+      <option value="all" {% if filters.status == "all" %}selected{% endif %}>All</option>
+    </select>
+  </div>
+  <button class="btn" type="submit">{% icon "search" %}Filter</button>
+</form>
+
+<div class="panel panel--flush">
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <caption class="visually-hidden">Products</caption>
+      <thead><tr>
+        <th scope="col">Product</th><th scope="col">Schedule</th><th scope="col" class="num">Sellable</th>
+        <th scope="col" class="num">Reorder at</th><th scope="col" class="num">Price</th><th scope="col">Stock</th>
+      </tr></thead>
+      <tbody>
+      {% for p in page_obj %}
+        <tr>
+          <td class="cell-main">
+            <a href="{% url 'inventory:product_detail' p.pk %}">{{ p.display_name }}</a>
+            <span class="cell-sub">{{ p.generic_name|default:"No generic name" }}{% if p.category %}, {{ p.category.name }}{% endif %}{% if not p.is_active %}, inactive{% endif %}</span>
+          </td>
+          <td data-label="Schedule">{% schedule_tag p.schedule %}</td>
+          <td data-label="Sellable" class="num">{{ p.sellable_qty }} {{ p.unit }}{% if p.expired_qty %}<span class="cell-sub status--expired">{{ p.expired_qty }} expired</span>{% endif %}</td>
+          <td data-label="Reorder at" class="num">{{ p.reorder_level }}</td>
+          <td data-label="Price" class="num">{% money p.selling_price %}</td>
+          <td data-label="Stock">{% stock_status p %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pager.html" %}
+  {% else %}
+  <div class="empty">
+    <h2>No products match</h2>
+    <p>Try a shorter search, or clear the filters.</p>
+    <a class="btn" href="{% url 'inventory:products' %}">Clear filters</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Suppliers</h1>
+    <p>Wholesalers and distributors you buy from. Purchases and batches link back here.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn--primary" href="{% url 'purchasing:supplier_create' %}">{% icon "plus" %}Add supplier</a></div>
+</div>
+{% if not any %}
+<div class="panel empty">
+  <h2>No suppliers yet</h2>
+  <p>Add the wholesalers you buy from so each batch can be traced to where it came from.</p>
+  <a class="btn btn--primary" href="{% url 'purchasing:supplier_create' %}">{% icon "plus" %}Add your first supplier</a>
+</div>
+{% else %}
+<form class="filters" method="get" role="search">
+  <div class="field field--wide"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Name, contact or phone" autocomplete="off"></div>
+  <div class="field"><label for="show">Show</label>
+    <select id="show" name="show"><option value="active" {% if show == "active" %}selected{% endif %}>Active suppliers</option><option value="all" {% if show == "all" %}selected{% endif %}>All suppliers</option></select>
+  </div>
+  <button class="btn" type="submit">{% icon "search" %}Filter</button>
+</form>
+<div class="panel panel--flush">
+  {% if suppliers %}
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">Supplier</th><th scope="col">Contact</th><th scope="col">Phone</th><th scope="col" class="num">Purchases received</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for s in suppliers %}
+        <tr>
+          <td class="cell-main"><a href="{% url 'purchasing:supplier_detail' s.pk %}">{{ s.name }}</a></td>
+          <td data-label="Contact">{{ s.contact_person|default:"Not recorded" }}</td>
+          <td data-label="Phone">{% if s.phone %}<a href="tel:{{ s.phone }}">{{ s.phone }}</a>{% else %}Not recorded{% endif %}</td>
+          <td data-label="Purchases received" class="num">{{ s.purchase_count }}</td>
+          <td data-label="Status">{% if s.is_active %}<span class="status status--ok">{% icon "check" "s" %}Active</span>{% else %}<span class="status status--muted">Inactive</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h2>No suppliers match</h2><p>Try another search.</p></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

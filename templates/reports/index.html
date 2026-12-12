@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load mt %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Reports</h1>
+    <p>Each report opens on screen first. Download it as Excel or PDF from there.</p>
+  </div>
+</div>
+<div class="panel panel--flush">
+  <div class="table-wrap">
+    <table class="table table--stack">
+      <thead><tr><th scope="col">Report</th><th scope="col">What it shows</th></tr></thead>
+      <tbody>
+      {% for slug, title, desc in reports %}
+        <tr><td class="cell-main"><a href="{% url 'reports:show' slug %}">{{ title }}</a></td><td data-label="Shows">{{ desc }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
