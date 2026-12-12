@@ -81,23 +81,23 @@ a paid plan; check Vercel's current terms.
    `DATABASE_URL` for the project. Any PostgreSQL works if you paste its URL yourself; keep
    `?sslmode=require` on the end.
 3. **Add environment variables** (*Settings → Environment Variables*):
-   - `DJANGO_SECRET_KEY`: a new random value, never the one in your local `.env`. Make one with
-     `.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(50))"`.
+   - `DJANGO_SECRET_KEY`: a new random value, never the one in your local `.env`.
+     `.\.venv\Scripts\python.exe scripts\new_secret_key.py` puts one on your clipboard
+     without printing it.
    - `DJANGO_DEBUG`: `false`.
 
    The `*.vercel.app` addresses are trusted automatically.
 4. **Deploy.** The first deploy builds the site, but the database is still empty.
-5. **Create the tables once, from your computer.** Copy the database's *unpooled* connection
-   string from the Storage tab, then in a new PowerShell window in this folder:
+5. **Create the tables once, from your computer.** Copy the database's `DATABASE_URL_UNPOOLED`
+   value (Storage tab → the database → *Show secret*), then run:
 
    ```powershell
-   $env:DATABASE_URL = "paste-the-unpooled-connection-string-here"
-   .\.venv\Scripts\python.exe manage.py migrate
-   .\.venv\Scripts\python.exe manage.py createcachetable
+   .\.venv\Scripts\python.exe scripts\setup_production_db.py
    ```
 
-   Close that window afterwards, so later commands go back to your local database.
-   Repeat `migrate` whenever an update adds a migration.
+   Paste the value when asked (typing is hidden). It runs `migrate` and `createcachetable`
+   against that database and saves the value nowhere. Run it again whenever an update adds a
+   migration.
 6. **Open the site** and register the business. `seed_demo` does not run in production.
 
 **Your own domain.** Add it under *Settings → Domains*, then set
@@ -106,4 +106,5 @@ a paid plan; check Vercel's current terms.
 
 **Good to know.** Preview deployments (from other branches) use the same database unless you
 set a different `DATABASE_URL` for the Preview environment. Requests stop after 60 seconds
-(`vercel.json`), which is enough for normal reports.
+(`vercel.json`), which is enough for normal reports. The app runs in Frankfurt (`fra1`), next to
+the database; if your database is elsewhere, change `regions` in `vercel.json` to match.
