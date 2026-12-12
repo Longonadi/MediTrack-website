@@ -3,7 +3,7 @@
 See .env.example for the full list. A local `.env` file is read if present (never commit it).
 """
 from pathlib import Path
-from urllib.parse import urlparse, unquote
+from urllib.parse import parse_qs, urlparse, unquote
 import os
 
 from django.core.exceptions import ImproperlyConfigured
@@ -46,6 +46,16 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1" if DEBUG else "")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
+# Vercel sets VERCEL=1 and gives each deployment its own addresses. Trust exactly those,
+# so the site works on its *.vercel.app address without editing settings per deployment.
+ON_VERCEL = os.environ.get("VERCEL") == "1"
+if ON_VERCEL:
+    for _var in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        _host = os.environ.get(_var, "").strip()
+        if _host and _host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_host)
+            CSRF_TRUSTED_ORIGINS.append(f"https://{_host}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -65,6 +75,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves CSS, fonts and scripts on hosts without a CDN. On Vercel the CDN serves them first.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -107,8 +119,13 @@ def _database_from_url(url):
             "PASSWORD": unquote(parsed.password or ""),
             "HOST": parsed.hostname or "",
             "PORT": str(parsed.port or ""),
-            "CONN_MAX_AGE": 60,
+            # Serverless functions should not hold connections open between requests.
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "0" if ON_VERCEL else "60")),
             "ATOMIC_REQUESTS": False,
+            # Connection poolers in transaction mode (Neon's pooled URL) cannot keep cursors open.
+            "DISABLE_SERVER_SIDE_CURSORS": env_bool("DB_DISABLE_SERVER_SIDE_CURSORS", ON_VERCEL),
+            # Query options such as ?sslmode=require (Neon, Vercel Postgres) go to the driver.
+            "OPTIONS": {k: v[-1] for k, v in parse_qs(parsed.query).items()},
         }
     if parsed.scheme == "sqlite":
         return {"ENGINE": "django.db.backends.sqlite3", "NAME": unquote(parsed.path.lstrip("/")) or BASE_DIR / "db.sqlite3"}
@@ -116,6 +133,10 @@ def _database_from_url(url):
 
 
 DATABASES = {"default": _database_from_url(os.environ.get("DATABASE_URL", ""))}
+
+if ON_VERCEL and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+    # Vercel's disk is thrown away after each request: SQLite there would silently lose sales.
+    raise ImproperlyConfigured("On Vercel, DATABASE_URL must point to a PostgreSQL database.")
 
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["accounts.backends.EmailBackend"]
@@ -141,7 +162,13 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# The sign-in lockout counts attempts in the cache. In-memory caching is per process, which is
+# fine for one local server; on Vercel (many short-lived instances) use the database instead.
+# The database cache needs its table once: `python manage.py createcachetable`.
+if os.environ.get("DJANGO_CACHE", "database" if ON_VERCEL else "memory") == "database":
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "meditrack_cache"}}
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 # Sessions and cookies
 SESSION_COOKIE_AGE = 60 * 60 * 12

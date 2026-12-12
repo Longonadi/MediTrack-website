@@ -54,7 +54,23 @@ inactive users and businesses, open-redirect protection.
   when those templates are next touched.
 - One branch per business in the UI; branch management and transfers are planned.
 - Offline operation and sync are designed for (`Sale.uuid`) but **not implemented**.
-- Login throttling uses the local-memory cache; production needs a shared cache.
+- Login throttling uses the in-memory cache locally and the database cache on Vercel (`DJANGO_CACHE=database` elsewhere). Production needs `createcachetable` once.
 - Regulatory defaults need review by a qualified Nigerian pharmacist (`REGULATORY_NOTES.md`).
 - Not yet tested with a physical barcode scanner or receipt printer; scanners that type and press
   Enter work with the POS search in browser testing.
+
+## 2026-12-12: Vercel deployment support
+
+- Added `vercel.json` (60-second limit for `config/wsgi.py`), `.python-version` (3.13) and
+  `.vercelignore`. Vercel detects Django, runs `collectstatic` and serves static files from its CDN.
+- Settings: Vercel deployment addresses are trusted automatically; on Vercel the app refuses to
+  start without PostgreSQL, keeps no connections open between requests, disables server-side
+  cursors (for poolers) and uses the database cache for the login lockout.
+- `DATABASE_URL` query options such as `?sslmode=require` now reach the driver.
+- WhiteNoise added so any host can serve static files; psycopg moved into `requirements.txt`
+  because Vercel installs only that file.
+- Checked: Vercel settings with SQLite refuse to start; with a Postgres URL they produce the
+  expected hosts, SSL option and cache; CSS, fonts and scripts serve with `DJANGO_DEBUG=false`;
+  `check --deploy` raises only the deliberate HSTS-preload warning; 87 tests pass with both the
+  memory and database cache.
+- Not tested: a real deployment on Vercel and a real PostgreSQL database (none available here).
