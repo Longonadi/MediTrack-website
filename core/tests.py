@@ -46,3 +46,33 @@ class DashboardTests(TestCase):
         self.assertNotContains(resp, "Hidden Person")
         self.client.force_login(make_user(b, br, User.Role.PHARMACIST))
         self.assertEqual(self.client.get(reverse("audit:list")).status_code, 403)
+
+
+DB_CACHE = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "meditrack_cache"}}
+
+
+class DatabaseCacheTests(TestCase):
+    """Production (Vercel) keeps the sign-in lockout in the database cache. Its table must come from
+    `migrate`, not from `createcachetable`, which skips it when run with in-memory cache settings."""
+
+    def test_migrations_create_the_cache_table(self):
+        from django.db import connection
+        # Tests run with the in-memory cache, so only the migration can have created this table.
+        self.assertIn("meditrack_cache", connection.introspection.table_names())
+
+    @override_settings(CACHES=DB_CACHE)
+    def test_sign_in_and_lockout_work_with_the_database_cache(self):
+        from django.core.cache import caches
+        from core.testing import PASSWORD
+        caches["default"].clear()
+        business, branch = make_business()
+        user = make_user(business, branch, email="owner@example.test")
+        url = reverse("accounts:login")
+        response = self.client.post(url, {"email": "owner@example.test", "password": "wrong-password-1"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "do not match")
+        response = self.client.post(url, {"email": "Owner@Example.test", "password": PASSWORD})
+        self.assertRedirects(response, reverse("core:dashboard"), fetch_redirect_response=False)
+        self.client.post(reverse("accounts:logout"))
+        response = self.client.post(url, {"email": user.email, "password": PASSWORD})
+        self.assertRedirects(response, reverse("core:dashboard"), fetch_redirect_response=False)

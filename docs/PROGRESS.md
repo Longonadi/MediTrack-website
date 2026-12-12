@@ -54,7 +54,7 @@ inactive users and businesses, open-redirect protection.
   when those templates are next touched.
 - One branch per business in the UI; branch management and transfers are planned.
 - Offline operation and sync are designed for (`Sale.uuid`) but **not implemented**.
-- Login throttling uses the in-memory cache locally and the database cache on Vercel (`DJANGO_CACHE=database` elsewhere). Production needs `createcachetable` once.
+- Login throttling uses the in-memory cache locally and the database cache on Vercel (`DJANGO_CACHE=database` elsewhere). `migrate` creates its table.
 - Regulatory defaults need review by a qualified Nigerian pharmacist (`REGULATORY_NOTES.md`).
 - Not yet tested with a physical barcode scanner or receipt printer; scanners that type and press
   Enter work with the POS search in browser testing.
@@ -74,3 +74,15 @@ inactive users and businesses, open-redirect protection.
   `check --deploy` raises only the deliberate HSTS-preload warning; 87 tests pass with both the
   memory and database cache.
 - Not tested: a real deployment on Vercel and a real PostgreSQL database (none available here).
+
+## 2026-12-12: Fix sign-in on Vercel (missing cache table)
+
+- Symptom: after registering and signing out, signing in on the live site failed. Vercel's logs
+  showed a server error: `relation "meditrack_cache" does not exist`.
+- Cause: the setup script ran `createcachetable` with local settings (in-memory cache), which
+  creates nothing, so the database cache table used by the sign-in lockout was never made.
+- Fix: migration `core/0001_cache_table` creates the table, so `migrate` alone prepares a
+  database whatever cache the machine running it uses. The setup script now runs only `migrate`.
+- Tests: the cache table exists after migrations; sign-in, a failed attempt, sign-out and sign-in
+  again work with the database cache. Reproduced the bug on a scratch database and confirmed
+  `migrate` adds a working table to a database set up the old way.

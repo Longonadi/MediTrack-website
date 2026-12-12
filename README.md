@@ -60,8 +60,7 @@ To configure product schedules (regulatory classes), create a platform operator 
 
 - Set `DJANGO_DEBUG=false`, a real `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`,
   `DJANGO_CSRF_TRUSTED_ORIGINS` and `DATABASE_URL=postgresql://…`.
-- Install `requirements-prod.txt` (adds gunicorn), then run `migrate`, `createcachetable` and
-  `collectstatic`. WhiteNoise serves `staticfiles/`, so no separate static server is needed.
+- Install `requirements-prod.txt` (adds gunicorn), then run `migrate` and `collectstatic`. WhiteNoise serves `staticfiles/`, so no separate static server is needed.
 - Set `DJANGO_CACHE=database` (or use Redis) so login throttling works across processes.
 - Terminate HTTPS at the proxy and pass `X-Forwarded-Proto`.
 - Have the regulatory notes reviewed before any commercial use.
@@ -95,8 +94,8 @@ a paid plan; check Vercel's current terms.
    .\.venv\Scripts\python.exe scripts\setup_production_db.py
    ```
 
-   Paste the value when asked (typing is hidden). It runs `migrate` and `createcachetable`
-   against that database and saves the value nowhere. Run it again whenever an update adds a
+   Paste the value when asked (typing is hidden). It runs `migrate` (which also creates
+   the sign-in lockout's cache table) against that database and saves the value nowhere. Run it again whenever an update adds a
    migration.
 6. **Open the site** and register the business. `seed_demo` does not run in production.
 

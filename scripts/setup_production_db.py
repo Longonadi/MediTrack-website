@@ -18,10 +18,8 @@ if not url.startswith(("postgres://", "postgresql://")):
              "postgresql://). Nothing was changed.")
 
 env = dict(os.environ, DATABASE_URL=url)
-for label, args in (
-    ("Creating and updating tables...", ["migrate", "--noinput"]),
-    ("Creating the cache table used by the sign-in lockout...", ["createcachetable"]),
-):
+# migrate also creates the sign-in lockout's cache table (migration core/0001).
+for label, args in (("Creating and updating tables...", ["migrate", "--noinput"]),):
     print(label, flush=True)
     result = subprocess.run([sys.executable, str(ROOT / "manage.py"), *args], env=env, cwd=ROOT)
     if result.returncode != 0:

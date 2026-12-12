@@ -164,7 +164,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # The sign-in lockout counts attempts in the cache. In-memory caching is per process, which is
 # fine for one local server; on Vercel (many short-lived instances) use the database instead.
-# The database cache needs its table once: `python manage.py createcachetable`.
+# Its table (meditrack_cache) is created by migration core/0001, so `migrate` is enough.
 if os.environ.get("DJANGO_CACHE", "database" if ON_VERCEL else "memory") == "database":
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "meditrack_cache"}}
 else:
